@@ -2,7 +2,9 @@
 // @name         Wikipedia Donation Banner Remover
 // @namespace    https://github.com/looechao/BetterYoutube
 // @icon         https://www.wikipedia.org/static/favicon/wikipedia.ico
-// @version      1.0.0
+// @version      1.0.1
+// @updateURL   http://127.0.0.1:18437/wikipedia/donation-off.user.js
+// @downloadURL http://127.0.0.1:18437/wikipedia/donation-off.user.js
 // @description  Hides Wikipedia fundraising/donation banners and full-screen overlays. Local DOM-only, no network requests, no data collection.
 // @author       looe
 // @license      MIT

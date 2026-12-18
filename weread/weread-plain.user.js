@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         WeRead Plain
 // @namespace    local.weread.plain
-// @version      1.15
+// @version      1.16
+// @updateURL   http://127.0.0.1:18437/weread/weread-plain.user.js
+// @downloadURL http://127.0.0.1:18437/weread/weread-plain.user.js
 // @match        https://weread.qq.com/web/reader/*
 // @grant        none
 // @run-at       document-start

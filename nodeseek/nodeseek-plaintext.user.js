@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         NodeSeek Plaintext
 // @namespace    https://looechao.com/userscripts/nodeseek-plaintext
-// @version      3.3.0
+// @version      3.3.1
+// @updateURL   http://127.0.0.1:18437/nodeseek/nodeseek-plaintext.user.js
+// @downloadURL http://127.0.0.1:18437/nodeseek/nodeseek-plaintext.user.js
 // @description  把 NodeSeek 剥成纯 HTML 观感：白底黑字衬线、蓝链接、无侧栏无头像无图标；附每日静默签到、评论无限滚动。
 // @author       looechao
 // @match        *://www.nodeseek.com/*
