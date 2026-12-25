@@ -9,7 +9,7 @@
 
 | 网站 | 源码 | 仓库版本 | 安装入口 |
 | --- | --- | --- | --- |
-| bilibili | [Bilibili Tabview](bilibili/better-bilibili.user.js) | 1.8.2 | [安装](http://127.0.0.1:18437/bilibili/better-bilibili.user.js) |
+| bilibili | [Bilibili Tabview](bilibili/better-bilibili.user.js) | 1.8.3 | [安装](http://127.0.0.1:18437/bilibili/better-bilibili.user.js) |
 | nodeseek | [NodeSeek Plaintext](nodeseek/nodeseek-plaintext.user.js) | 3.3.1 | [安装](http://127.0.0.1:18437/nodeseek/nodeseek-plaintext.user.js) |
 | weread | [WeRead Plain](weread/weread-plain.user.js) | 1.16 | [安装](http://127.0.0.1:18437/weread/weread-plain.user.js) |
 | wikipedia | [Wikipedia Donation Banner Remover](wikipedia/donation-off.user.js) | 1.0.1 | [安装](http://127.0.0.1:18437/wikipedia/donation-off.user.js) |
