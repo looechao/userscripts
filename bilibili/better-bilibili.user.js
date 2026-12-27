@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Bilibili Tabview
 // @namespace    looechao
-// @version      1.8.3
-// @updateURL   http://127.0.0.1:18437/bilibili/better-bilibili.user.js
-// @downloadURL http://127.0.0.1:18437/bilibili/better-bilibili.user.js
+// @version      1.8.4
+// @updateURL   https://raw.githubusercontent.com/looechao/BetterYoutube/main/bilibili/better-bilibili.user.js
+// @downloadURL https://raw.githubusercontent.com/looechao/BetterYoutube/main/bilibili/better-bilibili.user.js
 // @description  B 站视频页/连播页右栏标签化，主页三列精简布局，动态页纯色背景，隐藏广告（仿 Tabview YouTube）
 // @match        https://www.bilibili.com/
 // @match        https://www.bilibili.com/?*

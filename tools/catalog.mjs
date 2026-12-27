@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const base = 'http://127.0.0.1:18437';
+const base = 'https://raw.githubusercontent.com/looechao/BetterYoutube/main';
 const files = execFileSync('git', ['ls-files', '-z', '*.user.js'], {encoding:'utf8'}).split('\0').filter(Boolean);
 const local = [], upstream = [];
 for (const file of files) {

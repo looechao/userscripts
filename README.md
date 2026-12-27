@@ -1,19 +1,19 @@
 # Userscripts
 
-个人 Tampermonkey 脚本库。GitHub 私有仓库保存源码和版本历史。
+在装有 Tampermonkey 的浏览器中点击下表的「安装」，确认后启用自动更新。自维护脚本从 GitHub 的 `main` 分支更新，无需运行本机服务。
 
-自维护脚本通过本机服务安装和更新。首次使用请先完成下方配置。旧版脚本请从表格重新安装一次，确认替换同名版本，并在 Tampermonkey 中启用更新检查。
+**从本机服务迁移** — 在每台设备上重新安装已使用的脚本，确认替换同名版本。检查脚本头部的 `@updateURL` 和 `@downloadURL` 均指向 `raw.githubusercontent.com`。脚本设置和数据不会随更新同步。
 
 <!-- catalog -->
 ## 自维护脚本
 
 | 网站 | 源码 | 仓库版本 | 安装入口 |
 | --- | --- | --- | --- |
-| bilibili | [Bilibili Tabview](bilibili/better-bilibili.user.js) | 1.8.3 | [安装](http://127.0.0.1:18437/bilibili/better-bilibili.user.js) |
-| nodeseek | [NodeSeek Plaintext](nodeseek/nodeseek-plaintext.user.js) | 3.3.1 | [安装](http://127.0.0.1:18437/nodeseek/nodeseek-plaintext.user.js) |
-| weread | [WeRead Plain](weread/weread-plain.user.js) | 1.16 | [安装](http://127.0.0.1:18437/weread/weread-plain.user.js) |
-| wikipedia | [Wikipedia Donation Banner Remover](wikipedia/donation-off.user.js) | 1.0.1 | [安装](http://127.0.0.1:18437/wikipedia/donation-off.user.js) |
-| youtube | [Better YouTube](youtube/better-youtube.user.js) | 1.0.1 | [安装](http://127.0.0.1:18437/youtube/better-youtube.user.js) |
+| bilibili | [Bilibili Tabview](bilibili/better-bilibili.user.js) | 1.8.4 | [安装](https://raw.githubusercontent.com/looechao/BetterYoutube/main/bilibili/better-bilibili.user.js) |
+| nodeseek | [NodeSeek Plaintext](nodeseek/nodeseek-plaintext.user.js) | 3.3.2 | [安装](https://raw.githubusercontent.com/looechao/BetterYoutube/main/nodeseek/nodeseek-plaintext.user.js) |
+| weread | [WeRead Plain](weread/weread-plain.user.js) | 1.17 | [安装](https://raw.githubusercontent.com/looechao/BetterYoutube/main/weread/weread-plain.user.js) |
+| wikipedia | [Wikipedia Donation Banner Remover](wikipedia/donation-off.user.js) | 1.0.2 | [安装](https://raw.githubusercontent.com/looechao/BetterYoutube/main/wikipedia/donation-off.user.js) |
+| youtube | [Better YouTube](youtube/better-youtube.user.js) | 1.0.2 | [安装](https://raw.githubusercontent.com/looechao/BetterYoutube/main/youtube/better-youtube.user.js) |
 
 ## 第三方收藏
 
@@ -28,31 +28,22 @@
 
 <!-- catalog -->
 
-## 在另一台 Mac 上安装
-
-需要 Git、Node.js 22、Python 3 和该仓库的 SSH 读取权限。
-
-```sh
-git clone git@github.com:looechao/userscripts.git
-cd userscripts
-bash tools/install-macos.sh
-```
-
-登录后服务自动启动，仅监听 127.0.0.1:18437。每 15 分钟尝试拉取 main，离线时保留上次取得的版本。需要 SSH 密钥可在后台使用。移动仓库或更换 Node 路径后重新运行安装命令。
-
-每台设备单独运行服务。脚本更新不会同步浏览器设置、脚本数据或已安装列表。GitHub 私有 Raw 地址匿名访问会返回 404。
-
 ## 发布
 
-自维护脚本使用 网站名/脚本名.user.js，保留原有 @name 和 @namespace。修改时递增 @version，@updateURL 和 @downloadURL 均使用本机服务的对应路径。新增文件先 git add，再运行 node tools/catalog.mjs 生成目录并检查语法。推送到 main 后，GitHub Actions 也会自动更新目录。
+1. 自维护脚本按 `网站名/脚本名.user.js` 存放。保留原有 `@name` 和 `@namespace`，修改时递增 `@version`。回滚也要发布更高版本。
+2. 将 `@updateURL` 和 `@downloadURL` 都设为 `https://raw.githubusercontent.com/looechao/BetterYoutube/main/网站名/脚本名.user.js`。
+3. 新文件先用 `git add` 加入版本控制，再用 Node.js 22 运行 `node tools/catalog.mjs` 检查语法和更新地址，生成安装目录。
+4. 将脚本和 README 提交并推送至 `main`。GitHub Actions 会复查并补齐目录更新。Tampermonkey 在下次检查更新时获取新版本。
 
-服务只读取 origin/main，未提交的编辑不会影响安装。需要回滚时，还原脚本内容并发布一个更高版本。
+## 停用旧版 macOS 服务
 
-## 停用本机服务
+仅在曾安装本机服务的设备上，完成迁移后执行以下命令。
 
 ```sh
 launchctl bootout "gui/$(id -u)/com.looechao.userscripts"
 rm "$HOME/Library/LaunchAgents/com.looechao.userscripts.plist"
 ```
 
-[原 YouTube 效果截图](imgs/screenshot.png)
+## 许可
+
+各脚本的作者和许可见文件头。ShortsOff（Boon!）使用 [GPL v3](LICENSES/GPL-3.0.txt)，标注 MIT 的脚本适用 [MIT 许可](LICENSES/MIT.txt)。
