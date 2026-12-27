@@ -2,8 +2,8 @@
 // @name         NodeSeek Plaintext
 // @namespace    https://looechao.com/userscripts/nodeseek-plaintext
 // @version      3.3.2
-// @updateURL   https://raw.githubusercontent.com/looechao/BetterYoutube/main/nodeseek/nodeseek-plaintext.user.js
-// @downloadURL https://raw.githubusercontent.com/looechao/BetterYoutube/main/nodeseek/nodeseek-plaintext.user.js
+// @updateURL   https://raw.githubusercontent.com/looechao/userscripts/main/nodeseek/nodeseek-plaintext.user.js
+// @downloadURL https://raw.githubusercontent.com/looechao/userscripts/main/nodeseek/nodeseek-plaintext.user.js
 // @description  把 NodeSeek 剥成纯 HTML 观感：白底黑字衬线、蓝链接、无侧栏无头像无图标；附每日静默签到、评论无限滚动。
 // @author       looechao
 // @match        *://www.nodeseek.com/*

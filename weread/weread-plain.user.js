@@ -2,8 +2,8 @@
 // @name         WeRead Plain
 // @namespace    local.weread.plain
 // @version      1.17
-// @updateURL   https://raw.githubusercontent.com/looechao/BetterYoutube/main/weread/weread-plain.user.js
-// @downloadURL https://raw.githubusercontent.com/looechao/BetterYoutube/main/weread/weread-plain.user.js
+// @updateURL   https://raw.githubusercontent.com/looechao/userscripts/main/weread/weread-plain.user.js
+// @downloadURL https://raw.githubusercontent.com/looechao/userscripts/main/weread/weread-plain.user.js
 // @match        https://weread.qq.com/web/reader/*
 // @grant        none
 // @run-at       document-start

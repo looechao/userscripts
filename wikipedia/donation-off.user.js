@@ -3,8 +3,8 @@
 // @namespace    https://github.com/looechao/BetterYoutube
 // @icon         https://www.wikipedia.org/static/favicon/wikipedia.ico
 // @version      1.0.2
-// @updateURL   https://raw.githubusercontent.com/looechao/BetterYoutube/main/wikipedia/donation-off.user.js
-// @downloadURL https://raw.githubusercontent.com/looechao/BetterYoutube/main/wikipedia/donation-off.user.js
+// @updateURL   https://raw.githubusercontent.com/looechao/userscripts/main/wikipedia/donation-off.user.js
+// @downloadURL https://raw.githubusercontent.com/looechao/userscripts/main/wikipedia/donation-off.user.js
 // @description  Hides Wikipedia fundraising/donation banners and full-screen overlays. Local DOM-only, no network requests, no data collection.
 // @author       looe
 // @license      MIT
