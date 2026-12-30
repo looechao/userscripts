@@ -1,15 +1,24 @@
 // ==UserScript==
 // @name         WeRead Plain
 // @namespace    local.weread.plain
-// @version      1.23
+// @version      1.27
 // @updateURL   https://raw.githubusercontent.com/looechao/userscripts/main/weread/weread-plain.user.js
 // @downloadURL https://raw.githubusercontent.com/looechao/userscripts/main/weread/weread-plain.user.js
 // @match        https://weread.qq.com/web/reader/*
 // @grant        none
 // @run-at       document-start
 // ==/UserScript==
-(() => {
+(function init() {
   'use strict';
+  if (!document.documentElement) {
+    const ready = new MutationObserver(() => {
+      if (!document.documentElement) return;
+      ready.disconnect();
+      init();
+    });
+    ready.observe(document, { childList: true });
+    return;
+  }
   const style = document.createElement('style');
   style.textContent = `
     :root { --wp-bg: #fff; --wp-text: #111; --wp-border: #ddd; --wp-selected: #f1f2f2; --wp-arrow: #858c96; --wp-arrow-hover: #212832; }
@@ -18,9 +27,22 @@
     .readerContent .app_content { border: 0 !important; border-radius: 0 !important; }
     .readerChapterContent, .readerChapterContent p { color: var(--wp-text) !important; }
     .readerTopBar, .readerControls { opacity: 1 !important; }
+    /* Keep the native font picker legible when its shell retains the light theme. */
+    body.wr_page_reader:not(.wr_whiteTheme) .reader-font-control-panel-wrapper {
+      color-scheme: dark;
+      .font-panel-content, .font-panel-content-inner, .font-panel-content-fonts-group {
+        background-color: #262628 !important;
+      }
+      .font-panel-content-fonts-item:not(.selected) {
+        background-color: #2e2e30 !important;
+        color: #eef0f4 !important;
+      }
+      .font-panel-content-fonts-item:not(.selected):hover { background-color: #39393c !important; }
+      .font-panel-content-fonts-item.selected { background-color: #383e45 !important; }
+    }
     @media (min-width: 1000px) {
       :root {
-        --wp-catalog: clamp(240px, 17vw, 270px);
+        --wp-catalog: clamp(260px, 19vw, 280px);
         /* WeRead leaves 100px on each side of the canvas on wide screens. */
         --wp-page: 900px;
       }
@@ -47,7 +69,7 @@
         margin-inline: auto !important;
       }
       body .readerControls { opacity: .65 !important; transition: opacity .15s; }
-      .readerControls:is(:hover, :focus-within) { opacity: 1 !important; }
+      .readerControls:is(:hover, :focus-within, :has(.reader-font-control-panel-mask.wr_mask_Show)) { opacity: 1 !important; }
       .readerMemberCardTipsNew {
         right: auto !important;
         max-width: 100% !important;
@@ -63,23 +85,206 @@
       :root { --wp-page: 846px; }
     }
     @media (min-width: 1000px) {
-      .readerTopBar { position: fixed !important; top: 0 !important; left: 0 !important; height: 52px !important; margin: 0 !important; background: var(--wp-bg) !important; z-index: 101 !important; border-right: 1px solid var(--wp-border); }
-      .readerTopBar_inner { width: auto !important; height: 52px !important; padding: 0 20px !important; }
-      .readerTopBar_left { display: none !important; }
-      .readerTopBar_right { float: none !important; display: flex !important; align-items: center; gap: 12px; }
-      .readerCatalog { display: flex !important; flex-direction: column !important; position: fixed !important; top: 52px !important; left: 0 !important; right: auto !important; margin: 0 !important; height: calc(100vh - 52px) !important; background: var(--wp-bg) !important; border-right: 1px solid var(--wp-border) !important; box-shadow: none !important; z-index: 100 !important; overscroll-behavior: contain; }
-      .readerCatalog_bookInfo_title, .readerCatalog_bookInfo_title_txt, .readerCatalog_list_item_title, .readerCatalog_list_item_title_text { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: block !important; -webkit-line-clamp: unset !important; }
-      .readerCatalog_list_scroll_area { flex: 1 1 0 !important; min-height: 0 !important; height: auto !important; overflow-y: auto !important; overscroll-behavior: contain !important; }
-      .readerCatalog_list { height: auto !important; overflow: visible !important; padding: 0 16px 24px !important; }
+      :root {
+        --wp-label: #343532;
+        --wp-muted: #757671;
+        --wp-mark: #e3e4e0;
+        --wp-inset: 18px;
+      }
+      html:has(body.wr_page_reader:not(.wr_whiteTheme)) {
+        --wp-label: #dededb;
+        --wp-muted: #979995;
+        --wp-mark: #404143;
+      }
+      body :is(.readerTopBar, .readerCatalog) {
+        position: fixed !important;
+        left: 0 !important;
+        right: auto !important;
+        margin: 0 !important;
+        background: var(--wp-bg) !important;
+        border: 0 !important;
+        box-shadow: none !important;
+      }
+      /* Separate the drawer only when it overlaps the reading column. */
+      @media (width < 1240px) {
+        body :is(.readerTopBar, .readerCatalog) { border-right: 1px solid var(--wp-border) !important; }
+      }
+      .readerTopBar { padding: 0 !important; top: 0 !important; height: 52px !important; z-index: 101 !important; }
+      .readerTopBar_inner {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        height: 52px !important;
+        padding: 0 var(--wp-inset) !important;
+      }
+      .readerTopBar_right {
+        float: none !important;
+        display: flex !important;
+        align-items: center;
+        width: 100% !important;
+        gap: 16px !important;
+      }
+      .readerTopBar_right > * { margin-inline: 0 !important; }
+      .readerTopBar_right > :last-child { margin-left: auto !important; }
+      .readerTopBar_right a { font-size: 12px !important; color: var(--wp-muted) !important; }
+      .readerTopBar_right a:hover { color: var(--wp-text) !important; }
+      .readerTopBar_link_sep, .readerTopBar_left, .readerCatalog_actions, .readerCatalog_bookInfo_cover,
+      .readerCatalog_bookInfo_author, .readerCatalog_bookInfo_title_arrow,
+      .readerControls_item.isNormalReader, .readerControls .wr_tooltip_container:has(.isNormalReader) {
+        display: none !important;
+      }
       .readerControls { position: fixed !important; left: auto !important; right: 16px !important; margin: 0 !important; }
-      .readerCatalog_bookInfo { margin: 8px 24px 16px !important; padding: 0 !important; }
-      .readerCatalog_bookInfo_cover { display: none !important; }
-      .readerCatalog_bookInfo_right { margin: 0 !important; width: auto !important; }
-      .readerCatalog_bookInfo_title { font-size: 16px !important; line-height: 1.45 !important; }
-      .readerCatalog_bookInfo_author { margin-top: 6px !important; }
-      .readerCatalog_list_item { border: 0 !important; }
-      .readerCatalog_list_item_inner { min-height: 0 !important; height: auto !important; padding: 9px 10px !important; line-height: 1.4 !important; border: 0 !important; }
-      .readerCatalog_list_item_selected { background: var(--wp-selected) !important; }
+      .readerCatalog {
+        display: flex !important;
+        flex-direction: column !important;
+        top: 52px !important;
+        height: calc(100vh - 52px) !important;
+        z-index: 100 !important;
+        overscroll-behavior: contain;
+      }
+      .readerCatalog .readerCatalog_bookInfo {
+        order: -1;
+        flex: none;
+        display: block !important;
+        margin: 8px var(--wp-inset) 14px !important;
+        padding: 0 !important;
+        height: auto !important;
+      }
+      .readerCatalog_bookInfo_right, .readerCatalog_bookInfo_title {
+        width: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .readerCatalog_bookInfo_title, .readerCatalog_bookInfo_title_txt {
+        display: block !important;
+        font: 600 16px/1.45 system-ui, sans-serif !important;
+        color: var(--wp-label) !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+      .readerCatalog .readerCatalog_searchBar {
+        flex: none;
+        width: auto !important;
+        padding: 0 !important;
+        margin: 0 var(--wp-inset) 14px !important;
+        background: transparent !important;
+      }
+      .readerCatalog .readerCatalog_searchBar_inner {
+        box-sizing: border-box !important;
+        flex: 1;
+        width: 100% !important;
+        height: 34px !important;
+        padding-inline: 9px !important;
+        margin: 0 !important;
+        border: 1px solid transparent !important;
+        background: color-mix(in srgb, var(--wp-muted) 7%, var(--wp-bg)) !important;
+        border-radius: 7px !important;
+      }
+      .readerCatalog_searchBar_inner:focus-within { border-color: var(--wp-muted) !important; }
+      .readerCatalog_searchBar_inner input { min-width: 0; flex: 1; font-size: 13px !important; }
+      body .readerCatalog .readerCatalog_list_scroll_area {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        height: auto !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+        scrollbar-width: none !important;
+      }
+      /* WeRead also draws a separate Perfect Scrollbar rail. */
+      .readerCatalog .readerCatalog_list_scroll_area > .ps__rail-y {
+        display: none !important;
+      }
+      .readerCatalog_list {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 8px 28px !important;
+        margin: 0 !important;
+      }
+      .readerCatalog .readerCatalog_list_item {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        border: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+      }
+      .readerCatalog_list_item_inner {
+        --row-color: var(--wp-muted);
+        --row-size: clamp(13px, 0.95vw, 14px);
+        --row-mark: var(--wp-mark);
+        --row-weight: 400;
+      }
+      body .readerCatalog .readerCatalog_list_item .readerCatalog_list_item_inner {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        height: auto !important;
+        margin: 0 !important;
+        position: relative !important;
+        padding: 6px 10px 6px 30px !important;
+        border: 0 !important;
+        border-radius: 7px !important;
+        background: transparent !important;
+      }
+      .readerCatalog_list_item::after, .readerCatalog_list_item_inner::after { display: none !important; }
+      .readerCatalog .readerCatalog_list_item_inner::before {
+        content: "" !important;
+        display: block !important;
+        position: absolute !important;
+        inset: calc(6px + var(--row-size) * .75 - 2px) auto auto 10px !important;
+        width: 12px !important;
+        height: 4px !important;
+        border-radius: 2px !important;
+        background: var(--row-mark) !important;
+        pointer-events: none;
+      }
+      .readerCatalog_list_item_info, .readerCatalog_list_item_title {
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+      }
+      .readerCatalog .readerCatalog_list_item :is(.readerCatalog_list_item_title, .readerCatalog_list_item_title_text) {
+        font-size: var(--row-size) !important;
+        font-weight: var(--row-weight) !important;
+        line-height: 1.5 !important;
+        color: var(--row-color) !important;
+        display: block !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        overflow-wrap: anywhere;
+        -webkit-line-clamp: unset !important;
+      }
+      /* Only treat parents as headings in books with nested chapters. */
+      body .readerCatalog .readerCatalog_list_item:has(+ li .readerCatalog_list_item_level_2) .readerCatalog_list_item_level_1 {
+        --row-size: 12px;
+        --row-weight: 500;
+        margin-top: 12px !important;
+        padding-left: 10px !important;
+      }
+      body .readerCatalog .readerCatalog_list_item:has(+ li .readerCatalog_list_item_level_2) .readerCatalog_list_item_level_1::before {
+        display: none !important;
+      }
+      .readerCatalog .readerCatalog_list_item:is(:hover, :focus-within, .readerCatalog_list_item_selected) .readerCatalog_list_item_inner {
+        --row-color: var(--wp-label);
+        --row-mark: var(--wp-muted);
+      }
+      .readerCatalog .readerCatalog_list_item_selected .readerCatalog_list_item_inner {
+        --row-weight: 600;
+      }
+      .readerCatalog_list_item_meta { height: auto !important; margin: 3px 0 0 !important; padding: 0 !important; }
+      .readerCatalog_list_item_meta_progress { margin: 0 !important; }
+      .readerCatalog_list_item_meta_progress, .readerCatalog_list_item_meta_progress div {
+        font-size: 11px !important;
+        line-height: 16px !important;
+        color: var(--wp-muted) !important;
+      }
+      .readerCatalog_list_item_meta_progress svg { display: none !important; }
     }
   `;
   (document.head || document.documentElement).appendChild(style);
@@ -103,94 +308,53 @@
     try {
       sessionStorage.setItem(storageKey, open ? '1' : '0');
     } catch { /* Keep the in-page toggle working. */ }
-    if (open) {
-      last = null;
-      sync();
-    }
+    watchCatalog();
   }, true);
-  let last = null;
+
+  let catalog, last, frame;
   const sync = () => {
-    if (!desktop.matches) return;
-    const selected = document.querySelector('.readerCatalog_list_item_selected');
+    frame = 0;
+    const selected = catalog?.querySelector('.readerCatalog_list_item_selected');
     if (!selected || selected === last) return;
-    last = selected;
     const box = selected.closest('.readerCatalog_list_scroll_area');
-    if (!box) return;
+    if (!box || !box.clientHeight) return;
+    last = selected;
     const a = selected.getBoundingClientRect(), b = box.getBoundingClientRect();
-    if (a.top < b.top) box.scrollTop -= b.top - a.top;
-    else if (a.bottom > b.bottom) box.scrollTop += a.bottom - b.bottom;
+    if (a.top < b.top + 8 || a.bottom > b.bottom - 8) {
+      box.scrollTop += a.top - b.top - (b.height - a.height) / 2;
+    }
   };
-  window.addEventListener('load', () => {
-    desktop.addEventListener('change', () => {
-      last = null;
-      sync();
-    });
-    setTimeout(sync, 1500);
-    new MutationObserver(sync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
-  }, { once: true });
-})();
-
-(() => {
-  const s = document.createElement('style');
-  s.textContent = `
-    @media (min-width: 1000px) {
-      .readerControls_item.isNormalReader { display: none !important; }
-      .readerCatalog_searchBar { margin: 12px 20px 8px !important; }
-      .readerCatalog_bookInfo { margin: 8px 20px 12px !important; }
-      .readerCatalog_list { padding: 0 12px 20px !important; }
-      .readerCatalog_list_item_inner { padding: 6px 10px !important; }
-      .readerCatalog_list_item_info, .readerCatalog_list_item_title { border: 0 !important; }
-      .readerCatalog_list_item_selected { border-radius: 4px; }
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(sync);
+  };
+  const changes = new MutationObserver(schedule);
+  const mounts = new MutationObserver(() => {
+    if (!catalog?.isConnected) watchCatalog();
+  });
+  function watchCatalog() {
+    changes.disconnect();
+    mounts.disconnect();
+    cancelAnimationFrame(frame);
+    frame = 0;
+    last = catalog = null;
+    if (!desktop.matches || !root.hasAttribute(drawer) || !document.body) return;
+    catalog = document.querySelector('.readerCatalog');
+    if (!catalog) {
+      // Wait for a late mount, then stop watching the whole page.
+      mounts.observe(document.body, { childList: true, subtree: true });
+      return;
     }
-  `;
-  (document.head || document.documentElement).appendChild(s);
-})();
-
-(() => {
-  const s = document.createElement('style');
-  s.textContent = `
-    @media (min-width: 1000px) {
-      .readerCatalog_bookInfo { margin: 4px 20px 10px !important; }
-      .readerCatalog_bookInfo_right { display: flex !important; align-items: baseline !important; gap: 8px !important; min-width: 0 !important; }
-      .readerCatalog_bookInfo_title { flex: 1 1 auto !important; min-width: 0 !important; margin: 0 !important; font-size: 14px !important; line-height: 1.4 !important; overflow: hidden !important; }
-      .readerCatalog_bookInfo_title_txt { display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-      .readerCatalog_bookInfo_author { flex: 0 0 auto !important; max-width: 38% !important; margin: 0 !important; font-size: 12px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-      .readerCatalog_searchBar { margin-bottom: 4px !important; }
+    // Detect replacement without observing mutations in the reading canvas.
+    for (let parent = catalog.parentElement; parent; parent = parent.parentElement) {
+      mounts.observe(parent, { childList: true });
     }
-  `;
-  (document.head || document.documentElement).appendChild(s);
+    changes.observe(catalog, { subtree: true, childList: true, attributeFilter: ['class'] });
+    schedule();
+  }
+  desktop.addEventListener('change', watchCatalog);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', watchCatalog, { once: true });
+  } else {
+    watchCatalog();
+  }
 })();
-(() => { const s = document.createElement('style'); s.textContent = '@media (min-width:1000px){.readerCatalog_bookInfo_right{flex-direction:row !important;}}'; (document.head || document.documentElement).appendChild(s); })();
-(() => { const s = document.createElement('style'); s.textContent = '@media (min-width:1000px){.readerCatalog_bookInfo_author{display:none !important}.readerCatalog_bookInfo_title{font-size:13px !important}}'; (document.head || document.documentElement).appendChild(s); })();
-
-// Keep the catalog compact and remove the empty double-column control wrapper.
-(() => {
-  const style = document.createElement('style');
-  style.textContent = `
-    @media (min-width: 1000px) {
-      .readerCatalog_bookInfo,
-      .readerCatalog_actions,
-      .readerControls .wr_tooltip_container:has(.isNormalReader) {
-        display: none !important;
-      }
-    }
-  `;
-  (document.head || document.documentElement).appendChild(style);
-})();
-
-// Compact the catalog typography and navigation.
-(() => { const s = document.createElement("style"); s.textContent = `@media (min-width: 1200px) { .readerCatalog_list_item_inner, .readerCatalog_list_item_title, .readerCatalog_list_item_title_text { font-size: 13px !important; line-height: 1.45 !important; } .readerTopBar_inner { padding: 0 8px !important; } .readerTopBar_right { gap: 4px !important; } .readerTopBar_right > * { margin-left: 0 !important; margin-right: 0 !important; } .readerTopBar_right a { font-size: 12px !important; } }`; (document.head || document.documentElement).appendChild(s); })();
-
-// Use the available sidebar width for chapter titles.
-(() => { const s = document.createElement("style"); s.textContent = `@media (min-width: 1200px) { .readerCatalog_list_scroll_area { width: 100% !important; margin: 0 !important; padding: 0 !important; } .readerCatalog_list { box-sizing: border-box !important; width: 100% !important; margin: 0 !important; padding: 0 12px 20px !important; } .readerCatalog_list_item { width: 100% !important; margin: 0 !important; padding: 0 !important; } .readerCatalog_list_item_inner { box-sizing: border-box !important; width: 100% !important; margin: 0 !important; padding: 6px 8px !important; } .readerCatalog_list_item_info, .readerCatalog_list_item_title { margin: 0 !important; padding: 0 !important; } .readerCatalog_searchBar { margin: 12px 16px 10px !important; } }`; (document.head || document.documentElement).appendChild(s); })();
-
-// Align search and account navigation with the catalog.
-(() => { const s = document.createElement("style"); s.textContent = `@media (min-width: 1200px) { .readerTopBar_inner { box-sizing: border-box !important; padding: 0 12px !important; } .readerTopBar_right { width: 100% !important; justify-content: space-between !important; } .readerCatalog_searchBar { box-sizing: border-box !important; align-self: stretch !important; width: auto !important; max-width: none !important; margin: 12px 12px 10px !important; } .readerCatalog_searchBar input { box-sizing: border-box !important; width: 100% !important; } }`; (document.head || document.documentElement).appendChild(s); })();
-
-(() => { const s = document.createElement("style"); s.textContent = `@media (min-width: 1200px) { .readerCatalog_searchBar :is(div, label):has(input) { box-sizing: border-box !important; width: 100% !important; max-width: none !important; } }`; (document.head || document.documentElement).appendChild(s); })();
-
-// Widen the catalog search field.
-(() => { const s = document.createElement("style"); s.textContent = `@media (min-width: 1200px) { .readerCatalog :is(div, label):has(> input[placeholder="搜索"]) { box-sizing: border-box !important; width: calc(100% - 24px) !important; max-width: none !important; margin-left: auto !important; margin-right: auto !important; } .readerCatalog input[placeholder="搜索"] { box-sizing: border-box !important; width: 100% !important; max-width: none !important; } }`; (document.head || document.documentElement).appendChild(s); })();
-
-// Remove the site's fixed search-area padding.
-(() => { const s = document.createElement("style"); s.textContent = `@media (min-width: 1200px) { .readerCatalog .readerCatalog_searchBar { padding: 0 !important; } .readerCatalog .readerCatalog_searchBar .readerCatalog_searchBar_inner { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; margin: 0 !important; } .readerCatalog .readerCatalog_searchBar_inner input { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; } }`; (document.head || document.documentElement).appendChild(s); })();
