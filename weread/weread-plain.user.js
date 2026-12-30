@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WeRead Plain
 // @namespace    local.weread.plain
-// @version      1.17
+// @version      1.23
 // @updateURL   https://raw.githubusercontent.com/looechao/userscripts/main/weread/weread-plain.user.js
 // @downloadURL https://raw.githubusercontent.com/looechao/userscripts/main/weread/weread-plain.user.js
 // @match        https://weread.qq.com/web/reader/*
@@ -16,19 +16,61 @@
     html:has(body.wr_page_reader:not(.wr_whiteTheme)) { --wp-bg: #1c1c1d; --wp-text: #b2b4b8; --wp-border: #363638; --wp-selected: #343436; --wp-arrow: #a7a9ad; --wp-arrow-hover: #eef0f4; }
     html, body, .app, .readerContent, .readerContent .app_content, .wr_horizontalReader .readerChapterContent { background: var(--wp-bg) !important; background-image: none !important; box-shadow: none !important; }
     .readerContent .app_content { border: 0 !important; border-radius: 0 !important; }
-    .readerChapterContent, .readerChapterContent p { color: var(--wp-text) !important; font-family: Georgia, "Times New Roman", "Songti SC", serif !important; line-height: 1.8 !important; }
+    .readerChapterContent, .readerChapterContent p { color: var(--wp-text) !important; }
     .readerTopBar, .readerControls { opacity: 1 !important; }
     @media (min-width: 1000px) {
-      .readerTopBar { position: fixed !important; top: 0 !important; left: 0 !important; width: 320px !important; height: 52px !important; margin: 0 !important; background: var(--wp-bg) !important; z-index: 101 !important; border-right: 1px solid var(--wp-border); }
+      :root {
+        --wp-catalog: clamp(240px, 17vw, 270px);
+        /* WeRead leaves 100px on each side of the canvas on wide screens. */
+        --wp-page: 900px;
+      }
+      body .readerTopBar, body .readerCatalog {
+        width: var(--wp-catalog) !important;
+        box-sizing: border-box !important;
+        translate: -100% 0;
+        visibility: hidden;
+        transition: translate .16s ease-out, visibility 0s .16s;
+      }
+      html[data-wp-drawer] body :is(.readerTopBar, .readerCatalog) {
+        translate: 0;
+        visibility: visible;
+        transition-delay: 0s;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        body :is(.readerTopBar, .readerCatalog) { transition: none; }
+      }
+      body .readerContent {
+        margin-inline: 0 !important;
+      }
+      .readerContent .app_content {
+        max-width: var(--wp-page) !important;
+        margin-inline: auto !important;
+      }
+      body .readerControls { opacity: .65 !important; transition: opacity .15s; }
+      .readerControls:is(:hover, :focus-within) { opacity: 1 !important; }
+      .readerMemberCardTipsNew {
+        right: auto !important;
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        padding-inline: 24px !important;
+        box-sizing: border-box !important;
+        left: 50% !important;
+        width: min(var(--wp-page), 100%) !important;
+      }
+    }
+    /* The native reader reduces its horizontal inset to 72px on medium screens. */
+    @media (1000px <= width < 1300px) {
+      :root { --wp-page: 846px; }
+    }
+    @media (min-width: 1000px) {
+      .readerTopBar { position: fixed !important; top: 0 !important; left: 0 !important; height: 52px !important; margin: 0 !important; background: var(--wp-bg) !important; z-index: 101 !important; border-right: 1px solid var(--wp-border); }
       .readerTopBar_inner { width: auto !important; height: 52px !important; padding: 0 20px !important; }
       .readerTopBar_left { display: none !important; }
       .readerTopBar_right { float: none !important; display: flex !important; align-items: center; gap: 12px; }
-      .readerCatalog { display: flex !important; flex-direction: column !important; position: fixed !important; top: 52px !important; left: 0 !important; right: auto !important; margin: 0 !important; width: 320px !important; height: calc(100vh - 52px) !important; background: var(--wp-bg) !important; border-right: 1px solid var(--wp-border) !important; box-shadow: none !important; z-index: 100 !important; overscroll-behavior: contain; }
+      .readerCatalog { display: flex !important; flex-direction: column !important; position: fixed !important; top: 52px !important; left: 0 !important; right: auto !important; margin: 0 !important; height: calc(100vh - 52px) !important; background: var(--wp-bg) !important; border-right: 1px solid var(--wp-border) !important; box-shadow: none !important; z-index: 100 !important; overscroll-behavior: contain; }
       .readerCatalog_bookInfo_title, .readerCatalog_bookInfo_title_txt, .readerCatalog_list_item_title, .readerCatalog_list_item_title_text { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: block !important; -webkit-line-clamp: unset !important; }
       .readerCatalog_list_scroll_area { flex: 1 1 0 !important; min-height: 0 !important; height: auto !important; overflow-y: auto !important; overscroll-behavior: contain !important; }
       .readerCatalog_list { height: auto !important; overflow: visible !important; padding: 0 16px 24px !important; }
-      .wr_mask { display: none !important; }
-      .readerContent { margin-left: 320px !important; }
       .readerControls { position: fixed !important; left: auto !important; right: 16px !important; margin: 0 !important; }
       .readerCatalog_bookInfo { margin: 8px 24px 16px !important; padding: 0 !important; }
       .readerCatalog_bookInfo_cover { display: none !important; }
@@ -41,13 +83,34 @@
     }
   `;
   (document.head || document.documentElement).appendChild(style);
-  const openCatalog = () => {
-    if (innerWidth < 1000 || document.querySelector('.readerCatalog')) return;
-    const button = document.querySelector('button[aria-label="目录"], button[title="目录"], .readerControls button');
-    if (button) button.click();
-  };
+  const desktop = matchMedia('(min-width: 1000px)');
+  // WeRead keeps the catalog mounted. Opening its modal locks body scrolling.
+  const toggle = '.readerControls button:is(.catalog, [title="目录"], [aria-label="目录"])';
+  const drawer = 'data-wp-drawer';
+  const root = document.documentElement;
+  // Keep the choice through chapter navigations in this tab.
+  const storageKey = 'weread-plain:catalog-open';
+  try {
+    if (sessionStorage.getItem(storageKey) === '1') root.setAttribute(drawer, '');
+  } catch { /* Storage may be disabled. */ }
+
+  document.addEventListener('click', (event) => {
+    if (!desktop.matches || !event.target.closest?.(toggle)) return;
+    if (document.querySelector('.readerCatalog')?.style.display !== 'none') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const open = root.toggleAttribute(drawer);
+    try {
+      sessionStorage.setItem(storageKey, open ? '1' : '0');
+    } catch { /* Keep the in-page toggle working. */ }
+    if (open) {
+      last = null;
+      sync();
+    }
+  }, true);
   let last = null;
   const sync = () => {
+    if (!desktop.matches) return;
     const selected = document.querySelector('.readerCatalog_list_item_selected');
     if (!selected || selected === last) return;
     last = selected;
@@ -58,7 +121,10 @@
     else if (a.bottom > b.bottom) box.scrollTop += a.bottom - b.bottom;
   };
   window.addEventListener('load', () => {
-    setTimeout(openCatalog, 1000);
+    desktop.addEventListener('change', () => {
+      last = null;
+      sync();
+    });
     setTimeout(sync, 1500);
     new MutationObserver(sync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   }, { once: true });
@@ -111,38 +177,6 @@
   `;
   (document.head || document.documentElement).appendChild(style);
 })();
-
-// Center the membership notice in the reading area, clear of the catalog.
-(() => {
-  const style = document.createElement('style');
-  style.textContent = `
-    @media (min-width: 1000px) {
-      .readerMemberCardTipsNew {
-        left: calc((100vw + 320px) / 2) !important;
-        right: auto !important;
-        width: min(1000px, calc(100vw - 320px)) !important;
-        max-width: 100% !important;
-        margin-left: 0 !important;
-        padding-left: 24px !important;
-        padding-right: 24px !important;
-      }
-    }
-  `;
-  (document.head || document.documentElement).appendChild(style);
-})();
-
-
-// Balance both sides of the reading column.
-(() => { const s = document.createElement("style"); s.textContent = `@media (min-width: 1200px) { .readerContent { margin-left: 320px !important; margin-right: 320px !important; } .readerMemberCardTipsNew { left: 50% !important; width: min(1000px, calc(100vw - 640px)) !important; } }`; (document.head || document.documentElement).appendChild(s); })();
-
-// Give the reading column more room while keeping it centered.
-(() => { const s = document.createElement("style"); s.textContent = `@media (min-width: 1200px) { .readerContent { margin-left: 160px !important; margin-right: 160px !important; } .readerMemberCardTipsNew { width: min(1000px, calc(100vw - 320px)) !important; } }`; (document.head || document.documentElement).appendChild(s); })();
-
-// Keep the reading area entirely outside the fixed catalog.
-(() => { const s = document.createElement("style"); s.textContent = `@media (min-width: 1200px) { .readerContent { margin-left: 320px !important; margin-right: 0 !important; } .readerMemberCardTipsNew { left: calc((100vw + 320px) / 2) !important; } }`; (document.head || document.documentElement).appendChild(s); })();
-
-// Center the text on the viewport and keep the catalog outside it.
-(() => { const s = document.createElement("style"); s.textContent = `@media (min-width: 1200px) { .readerTopBar, .readerCatalog { width: 240px !important; } .readerContent { margin-left: 240px !important; margin-right: 240px !important; } .readerMemberCardTipsNew { left: 50% !important; width: min(1000px, calc(100vw - 480px)) !important; } }`; (document.head || document.documentElement).appendChild(s); })();
 
 // Compact the catalog typography and navigation.
 (() => { const s = document.createElement("style"); s.textContent = `@media (min-width: 1200px) { .readerCatalog_list_item_inner, .readerCatalog_list_item_title, .readerCatalog_list_item_title_text { font-size: 13px !important; line-height: 1.45 !important; } .readerTopBar_inner { padding: 0 8px !important; } .readerTopBar_right { gap: 4px !important; } .readerTopBar_right > * { margin-left: 0 !important; margin-right: 0 !important; } .readerTopBar_right a { font-size: 12px !important; } }`; (document.head || document.documentElement).appendChild(s); })();

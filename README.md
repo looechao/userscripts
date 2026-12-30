@@ -11,7 +11,7 @@
 | --- | --- | --- | --- |
 | bilibili | [Bilibili Tabview](bilibili/better-bilibili.user.js) | 1.8.4 | [安装](https://raw.githubusercontent.com/looechao/userscripts/main/bilibili/better-bilibili.user.js) |
 | nodeseek | [NodeSeek Plaintext](nodeseek/nodeseek-plaintext.user.js) | 3.3.2 | [安装](https://raw.githubusercontent.com/looechao/userscripts/main/nodeseek/nodeseek-plaintext.user.js) |
-| weread | [WeRead Plain](weread/weread-plain.user.js) | 1.17 | [安装](https://raw.githubusercontent.com/looechao/userscripts/main/weread/weread-plain.user.js) |
+| weread | [WeRead Plain](weread/weread-plain.user.js) | 1.23 | [安装](https://raw.githubusercontent.com/looechao/userscripts/main/weread/weread-plain.user.js) |
 | wikipedia | [Wikipedia Donation Banner Remover](wikipedia/donation-off.user.js) | 1.0.2 | [安装](https://raw.githubusercontent.com/looechao/userscripts/main/wikipedia/donation-off.user.js) |
 | youtube | [Better YouTube](youtube/better-youtube.user.js) | 1.0.2 | [安装](https://raw.githubusercontent.com/looechao/userscripts/main/youtube/better-youtube.user.js) |
 
