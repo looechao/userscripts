@@ -33,7 +33,7 @@
 1. 自维护脚本按 `网站名/脚本名.user.js` 存放。保留原有 `@name` 和 `@namespace`，修改时递增 `@version`。回滚也要发布更高版本。
 2. 将 `@updateURL` 和 `@downloadURL` 都设为 `https://raw.githubusercontent.com/looechao/userscripts/main/网站名/脚本名.user.js`。
 3. 新文件先用 `git add` 加入版本控制，再用 Node.js 22 运行 `node tools/catalog.mjs` 检查语法和更新地址，生成安装目录。
-4. 将脚本和 README 提交并推送至 `main`。GitHub Actions 会复查并补齐目录更新。Tampermonkey 在下次检查更新时获取新版本。
+4. 将脚本和 README 提交并推送至 `main`。Tampermonkey 在下次检查更新时获取新版本。
 
 ## 停用旧版 macOS 服务
 
