@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WeRead Plain
 // @namespace    local.weread.plain
-// @version      1.47
+// @version      1.48
 // @updateURL   https://raw.githubusercontent.com/looechao/userscripts/main/weread/weread-plain.user.js
 // @downloadURL https://raw.githubusercontent.com/looechao/userscripts/main/weread/weread-plain.user.js
 // @match        https://weread.qq.com/web/reader/*
@@ -28,6 +28,46 @@
     ready.observe(document, { childList: true });
     return;
   }
+  // Vue can replace a whole region. Once mounted, watch only its contents
+  // and direct ancestor links, leaving the reading canvas out of the subtree.
+  function watchRegion(selector, update, options = {}) {
+    let region;
+    const content = new MutationObserver(records => update(region, records));
+    const mounts = new MutationObserver(records => {
+      if (region) {
+        if (!region.isConnected) bind();
+        return;
+      }
+      // While waiting for a late mount, ignore text and unrelated page changes.
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType === 1 && (node.matches(selector) || node.querySelector(selector))) {
+            return bind();
+          }
+        }
+      }
+    });
+    function stop() {
+      content.disconnect();
+      mounts.disconnect();
+    }
+    function bind() {
+      stop();
+      region = document.querySelector(selector);
+      if (!region) {
+        mounts.observe(document.documentElement, { childList: true, subtree: true });
+        return;
+      }
+      for (let parent = region.parentElement; parent; parent = parent.parentElement) {
+        mounts.observe(parent, { childList: true });
+      }
+      content.observe(region, { childList: true, subtree: true, ...options });
+      update(region);
+    }
+    bind();
+    return stop;
+  }
+
   const style = document.createElement('style');
   const navText = `
     font: 500 14px/20px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -182,12 +222,10 @@
       if (membership.textContent !== (detail || '')) membership.textContent = detail || '';
     };
     const watchNavbar = () => {
-      syncNavbar();
-      const observer = new MutationObserver(syncNavbar);
-      const nav = document.querySelector('.navBar');
-      if (nav) observer.observe(nav, { childList: true, subtree: true });
-      const shelf = document.querySelector('.wr_page_shelf .shelf_container');
-      if (shelf) observer.observe(shelf, { childList: true, subtree: true, characterData: true });
+      watchRegion('.navBar', syncNavbar);
+      if (document.body.classList.contains('wr_page_shelf')) {
+        watchRegion('.shelf_container', syncNavbar, { characterData: true });
+      }
     };
     // Inserting a sibling during Vue hydration breaks the native search binding.
     if (document.readyState !== 'complete') {
@@ -515,27 +553,12 @@
   (document.head || document.documentElement).appendChild(style);
   const desktop = matchMedia('(min-width: 1000px)');
   // The AI button has no dedicated class. Match its tooltip, not its position.
-  function filterTools() {
-    for (const tool of document.querySelectorAll('.readerControls .wr_tooltip_container')) {
+  watchRegion('.readerControls', controls => {
+    for (const tool of controls.querySelectorAll('.wr_tooltip_container')) {
       const label = tool.querySelector('.wr_tooltip_item')?.textContent.trim();
       tool.classList.toggle('wp-hide-ai', /^ai\s*(问书|总结)/i.test(label));
     }
-  }
-  // Stop observing the document as soon as the toolbar is parsed.
-  const pendingTools = new MutationObserver(watchTools);
-  function watchTools() {
-    const controls = document.querySelector('.readerControls');
-    if (!controls && document.readyState === 'loading') return;
-    pendingTools.disconnect();
-    if (!controls) return;
-    filterTools();
-    new MutationObserver(filterTools).observe(controls, { childList: true, subtree: true });
-  }
-  if (document.readyState === 'loading') {
-    pendingTools.observe(document.documentElement, { childList: true, subtree: true });
-    document.addEventListener('DOMContentLoaded', () => pendingTools.disconnect(), { once: true });
-  }
-  watchTools();
+  });
   // WeRead keeps the catalog mounted. Opening its modal locks body scrolling.
   const toggle = '.readerControls button:is(.catalog, [title="目录"], [aria-label="目录"])';
   const drawer = 'data-wp-drawer';
@@ -587,10 +610,13 @@
     else target.append(button);
   }
 
-  let catalog, last, frame;
+  let catalog, last, frame, shelfDirty;
   const sync = () => {
     frame = 0;
-    syncShelf();
+    if (shelfDirty) {
+      shelfDirty = false;
+      syncShelf();
+    }
     if (!desktop.matches) return;
     const selected = catalog?.querySelector('.readerCatalog_list_item_selected');
     if (!selected || selected === last) return;
@@ -605,33 +631,26 @@
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(sync);
   };
-  const changes = new MutationObserver(schedule);
-  const mounts = new MutationObserver(() => {
-    if (!catalog?.isConnected) watchCatalog();
-  });
+  let stopCatalog, stopBar;
   function watchCatalog() {
-    changes.disconnect();
-    mounts.disconnect();
+    stopCatalog?.();
+    stopBar?.();
     cancelAnimationFrame(frame);
     frame = 0;
     last = catalog = source = null;
     if (!document.body || (desktop.matches && !root.hasAttribute(drawer))) return;
-    catalog = document.querySelector('.readerCatalog');
-    if (!catalog) {
-      // Wait for a late mount, then stop watching the whole page.
-      mounts.observe(document.body, { childList: true, subtree: true });
-      return;
-    }
-    // Detect replacement without observing mutations in the reading canvas.
-    for (let parent = catalog.parentElement; parent; parent = parent.parentElement) {
-      mounts.observe(parent, { childList: true });
-    }
-    const bar = document.querySelector('.readerTopBar');
-    if (bar) changes.observe(bar, { childList: true, subtree: true });
-    const options = { subtree: true, childList: true };
-    if (desktop.matches) options.attributeFilter = ['class'];
-    changes.observe(catalog, options);
-    schedule();
+    stopBar = watchRegion('.readerTopBar', () => {
+      shelfDirty = true;
+      schedule();
+    });
+    const options = desktop.matches ? { attributeFilter: ['class'] } : {};
+    stopCatalog = watchRegion('.readerCatalog', (element, records) => {
+      catalog = element;
+      if (!records) last = null;
+      // Highlight changes need chapter tracking, but not a shelf lookup.
+      if (!records || records.some(record => record.type === 'childList')) shelfDirty = true;
+      schedule();
+    }, options);
   }
   desktop.addEventListener('change', watchCatalog);
   if (document.readyState === 'loading') {
