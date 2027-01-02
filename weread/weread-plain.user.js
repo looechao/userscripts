@@ -1,11 +1,19 @@
 // ==UserScript==
 // @name         WeRead Plain
 // @namespace    local.weread.plain
-// @version      1.36
+// @version      1.47
 // @updateURL   https://raw.githubusercontent.com/looechao/userscripts/main/weread/weread-plain.user.js
 // @downloadURL https://raw.githubusercontent.com/looechao/userscripts/main/weread/weread-plain.user.js
 // @match        https://weread.qq.com/web/reader/*
 // @match        https://weread.qq.com/web/shelf*
+// @match        https://weread.qq.com/web/upload*
+// @match        https://weread.qq.com/web/category*
+// @match        https://weread.qq.com/web/search/*
+// @match        https://weread.qq.com/web/book/*
+// @match        https://weread.qq.com/web/bookDetail/*
+// @match        https://weread.qq.com/web/bookReview/*
+// @match        https://weread.qq.com/web/review/*
+// @match        https://weread.qq.com/web/user/*
 // @grant        none
 // @run-at       document-start
 // ==/UserScript==
@@ -21,115 +29,171 @@
     return;
   }
   const style = document.createElement('style');
+  const navText = `
+    font: 500 14px/20px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    letter-spacing: normal;
+    white-space: nowrap;
+    text-align: center;
+    color: inherit;
+    opacity: .74;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  `;
   if (!location.pathname.startsWith('/web/reader/')) {
-    if (/^\/web\/shelf\/?$/.test(location.pathname)) {
-      style.textContent = `
-        @media (max-width: 720px) { .wr_page_shelf .wp-account { display: none; } }
-        .wr_page_shelf .shelf_download_app,
-        .wr_page_shelf .navBar :is(.navBar_link_ink, .navBar_link_Phone, .navBar_separator) {
-          display: none !important;
-        }
-        @media (min-width: 721px) {
-          .wr_page_shelf:has(.navBar .menu_container) .shelf_header:has(.shelf_title) {
-            display: none;
-          }
-          /* All three native wrappers cap the original two-item menu at 140px. */
-          .wr_page_shelf .navBar :is(.menu_option_container, .menu_option_containerBorder, .menu_option_containerInner):has(.wp-account) {
-            max-height: calc(100dvh - 112px) !important;
-            border-radius: 12px;
-          }
-          .wr_page_shelf .navBar .menu_option_containerBorder:has(.wp-account) {
-            border: 0;
-            box-shadow: 0 0 0 1px #80889429, 0 8px 24px #00000014;
-          }
-          .wr_page_shelf .navBar .menu_option_containerBorder:has(.wp-account)::after { display: none; }
-          .wr_page_shelf .navBar .menu_option_containerInner:has(.wp-account) {
-            box-shadow: none;
-            overscroll-behavior: contain;
-          }
-          .wr_page_shelf .navBar .menu_option_list:has(.wp-account) {
-            box-sizing: border-box;
-            width: 200px;
-            padding: 6px 6px 8px;
-          }
-          .wr_page_shelf .navBar .wp-account {
-            display: block;
-            margin: 0 10px 6px;
-            padding: 8px 0 12px;
-            border-bottom: 1px solid #80889429;
-            color: #eef0f4;
-            font: 600 14px/20px system-ui, sans-serif;
-            overflow-wrap: anywhere;
-          }
-          .wr_page_shelf.wr_whiteTheme .navBar .wp-account { color: #212832; }
-          .wr_page_shelf .wp-account small:not(:empty) {
-            display: block;
-            margin-top: 2px;
-            font: 400 12px/1.5 system-ui, sans-serif;
-            opacity: .72;
-          }
-          .wr_page_shelf .navBar .wp-account ~ li .menu_option_list_link {
-            padding: 0 10px;
-            height: 36px;
-            line-height: 36px;
-            border-radius: 7px;
-          }
-          .wr_page_shelf .navBar_inner { justify-content: flex-start; }
-          .wr_page_shelf .navBar_input { min-width: 0; max-width: 520px; margin-inline: auto; }
-          .wr_page_shelf .navBar_link_Upload {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex: 0 0 36px;
-            height: 36px;
-            padding: 0;
-            border-radius: 50%;
-            font-size: 0;
-          }
-          .wr_page_shelf .navBar_link_Upload:is(:hover, :focus-visible) {
-            background: color-mix(in srgb, currentColor 7%, transparent);
-          }
-          .wr_page_shelf .navBar_link_Upload::before {
-            content: "";
-            width: 20px;
-            height: 20px;
-            background: currentColor;
-            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4'/%3E%3C/svg%3E") center / contain no-repeat;
-          }
-        }
-      `;
-      document.documentElement.append(style);
-      const syncShelfHeader = () => {
-        const upload = document.querySelector('.navBar_link_Upload');
-        if (upload) upload.title = upload.textContent.trim() || '传书到手机';
-        // The site mounts a fresh list each time the avatar menu opens.
-        const list = document.querySelector('.navBar .menu_container .menu_option_list');
-        if (!list) return;
-        const name = document.querySelector('.shelf_header .shelf_title')?.textContent.trim();
-        const detail = document.querySelector('.shelf_header .shelf_accountDetail')?.textContent.trim();
-        const current = list.querySelector('.wp-account');
-        if (!name) return current?.remove();
-        const account = current || document.createElement('li');
-        if (!current) {
-          account.className = 'wp-account';
-          account.append(document.createElement('span'), document.createElement('small'));
-          list.prepend(account);
-        }
-        const [username, membership] = account.children;
-        if (username.textContent !== name) username.textContent = name;
-        if (membership.textContent !== (detail || '')) membership.textContent = detail || '';
-      };
-      const watchShelf = () => {
-        syncShelfHeader();
-        new MutationObserver(syncShelfHeader).observe(document.querySelector('.app') || document.body, {
-          childList: true, subtree: true, characterData: true
-        });
-      };
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', watchShelf, { once: true });
-      } else {
-        watchShelf();
+    style.textContent = `
+      @media (max-width: 720px) { .wr_page_shelf .wp-account { display: none; } }
+      .wr_page_shelf .shelf_download_app,
+      .navBar :is(.navBar_link_ink, .navBar_link_Phone, .navBar_separator) {
+        display: none !important;
       }
+      @media (min-width: 721px) {
+        .wr_page_shelf:has(.navBar .menu_container) .shelf_header:has(.shelf_title) {
+          display: none;
+        }
+        /* All three native wrappers cap the original two-item menu at 140px. */
+        .navBar :is(.menu_option_container, .menu_option_containerBorder, .menu_option_containerInner) {
+          max-height: calc(100dvh - 112px) !important;
+          border-radius: 12px;
+        }
+        .navBar .menu_option_containerBorder {
+          border: 0;
+          box-shadow: 0 0 0 1px #80889429, 0 8px 24px #00000014;
+        }
+        .navBar .menu_option_containerBorder::after { display: none; }
+        .navBar .menu_option_containerInner {
+          box-shadow: none;
+          overscroll-behavior: contain;
+        }
+        .navBar .menu_option_list {
+          box-sizing: border-box;
+          width: 200px;
+          padding: 6px 6px 8px;
+        }
+        .navBar .wp-account {
+          display: block;
+          margin: 0 10px 6px;
+          padding: 8px 0 12px;
+          border-bottom: 1px solid #80889429;
+          color: #eef0f4;
+          font: 600 14px/20px system-ui, sans-serif;
+          overflow-wrap: anywhere;
+        }
+        .wr_page_shelf.wr_whiteTheme .navBar .wp-account { color: #212832; }
+        .wr_page_shelf .wp-account small:not(:empty) {
+          display: block;
+          margin-top: 2px;
+          font: 400 12px/1.5 system-ui, sans-serif;
+          opacity: .72;
+        }
+        .navBar .menu_option_list_link {
+          padding: 0 10px;
+          height: 36px;
+          line-height: 36px;
+          border-radius: 7px;
+        }
+      }
+      .navBar .navBar_inner:has(> .navBar_input) {
+        position: relative;
+        justify-content: flex-end;
+      }
+      .navBar_inner > a:has(.navBar_logo) { margin-right: auto; }
+      /* Match the server-rendered input to the final button before Vue mounts. */
+      .navBar .navBar_inner > :is(.navBar_input, .wp-search, .navBar_link_Upload) {
+        ${navText}
+        box-sizing: border-box;
+        flex: 0 0 44px;
+        width: 44px;
+        height: 36px;
+        margin: 0 0 0 4px;
+        padding: 0;
+        color: #eef0f4;
+        border-radius: 5px;
+      }
+      .wr_whiteTheme .navBar .navBar_inner > :is(.navBar_input, .wp-search, .navBar_link_Upload) {
+        color: #212832;
+      }
+      .navBar .navBar_inner > :is(.navBar_input, .wp-search) { display: block; }
+      .navBar .navBar_inner > .navBar_input::placeholder { color: inherit; opacity: 1; }
+      .navBar .navBar_inner > .wp-search + .navBar_input { display: none; }
+      .navBar .navBar_inner > .navBar_link_Upload:not([title]) { font-size: 0; }
+      .navBar .navBar_link_Upload:not([title])::before { content: "传书"; font-size: 14px; }
+      .navBar .navBar_inner > :is(.wp-search, .navBar_link_Upload):is(:hover, :focus-visible) { opacity: 1; }
+      .navBar :is(.wp-search, .navBar_link_Upload):focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+      }
+      /* Keep the original home link and crop the wordmark off its background. */
+      .navBar .navBar_logo {
+        width: 32px;
+        background-size: 117px 32px;
+        background-position: left center;
+        overflow: hidden;
+      }
+      .navBar_inner:has(a[href="/"] .navBar_logo) .navBar_link_Home {
+        display: none;
+      }
+      @media (max-width: 720px) {
+        .navBar .navBar_logo { display: block; }
+        .navBar .navBar_inner > :is(.navBar_input, .wp-search) { height: 44px; }
+      }
+    `;
+    document.documentElement.append(style);
+    const syncNavbar = () => {
+      const input = document.querySelector('.navBar_inner > input.navBar_input');
+      const search = document.querySelector('.navBar .wp-search');
+      if (search && search.nextElementSibling !== input) search.remove();
+      if (input && !input.previousElementSibling?.matches('.wp-search')) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'navBar_link wp-search';
+        button.textContent = '搜索';
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.addEventListener('click', event => {
+          event.stopPropagation();
+          input.dispatchEvent(new FocusEvent('focus'));
+        });
+        input.tabIndex = -1;
+        input.before(button);
+      }
+      const upload = document.querySelector('.navBar .navBar_link_Upload');
+      if (upload && upload.textContent !== '传书') {
+        upload.title = '传书到手机';
+        upload.textContent = '传书';
+      }
+      const home = document.querySelector('.navBar_inner a[href="/"]:has(.navBar_logo)');
+      if (home) home.setAttribute('aria-label', '首页');
+      if (!document.body.classList.contains('wr_page_shelf')) return;
+      // The site mounts a fresh list each time the avatar menu opens.
+      const list = document.querySelector('.navBar .menu_container .menu_option_list');
+      if (!list) return;
+      const name = document.querySelector('.shelf_header .shelf_title')?.textContent.trim();
+      const detail = document.querySelector('.shelf_header .shelf_accountDetail')?.textContent.trim();
+      const current = list.querySelector('.wp-account');
+      if (!name) return current?.remove();
+      const account = current || document.createElement('li');
+      if (!current) {
+        account.className = 'wp-account';
+        account.append(document.createElement('span'), document.createElement('small'));
+        list.prepend(account);
+      }
+      const [username, membership] = account.children;
+      if (username.textContent !== name) username.textContent = name;
+      if (membership.textContent !== (detail || '')) membership.textContent = detail || '';
+    };
+    const watchNavbar = () => {
+      syncNavbar();
+      const observer = new MutationObserver(syncNavbar);
+      const nav = document.querySelector('.navBar');
+      if (nav) observer.observe(nav, { childList: true, subtree: true });
+      const shelf = document.querySelector('.wr_page_shelf .shelf_container');
+      if (shelf) observer.observe(shelf, { childList: true, subtree: true, characterData: true });
+    };
+    // Inserting a sibling during Vue hydration breaks the native search binding.
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', watchNavbar, { once: true });
+    } else {
+      watchNavbar();
     }
     return;
   }
@@ -140,6 +204,7 @@
     .readerContent .app_content { border: 0 !important; border-radius: 0 !important; }
     .readerChapterContent, .readerChapterContent p { color: var(--wp-text) !important; }
     .readerTopBar, .readerControls { opacity: 1 !important; }
+    .readerControls .wp-hide-ai { display: none !important; }
     /* Keep the native font picker legible when its shell retains the light theme. */
     body.wr_page_reader:not(.wr_whiteTheme) .reader-font-control-panel-wrapper {
       color-scheme: dark;
@@ -162,33 +227,27 @@
       flex: 0 1 auto !important;
       min-width: 0;
     }
-    .readerCatalog .wp-shelf {
+    button.wp-shelf, .readerTopBar_right a.readerTopBar_link {
+      ${navText}
+      color: var(--wp-arrow-hover) !important;
+      border-radius: 5px;
+    }
+    button.wp-shelf {
       display: grid;
       place-items: center;
       flex: none;
-      width: 28px;
+      width: auto;
       height: 28px;
-      margin: -2px 0;
       padding: 0;
-      border: none;
-      border-radius: 6px;
-      background: transparent;
-      color: var(--wp-muted, var(--wp-arrow-hover));
-      cursor: pointer;
     }
-    .readerCatalog .wp-shelf:is(:hover, :focus-visible) {
-      background: var(--wp-selected);
-      color: var(--wp-label, var(--wp-text));
+    :is(button.wp-shelf, .readerTopBar_right a.readerTopBar_link):is(:hover, :focus-visible) {
+      opacity: 1;
     }
-    .wp-shelf svg { width: 18px; height: 18px; }
-    .wp-shelf svg path { fill: currentColor; }
     @media (width < 1000px) {
       .readerCatalog .wp-shelf {
-        width: 44px;
         height: 44px;
-        margin: 0;
+        padding-inline: 6px;
       }
-      .wp-shelf svg { width: 20px; height: 20px; }
     }
     @media (min-width: 1000px) {
       :root {
@@ -259,7 +318,7 @@
       @media (width < 1240px) {
         body :is(.readerTopBar, .readerCatalog) { border-right: 1px solid var(--wp-border) !important; }
       }
-      .readerTopBar { padding: 0 !important; top: 0 !important; height: 52px !important; z-index: 101 !important; }
+      .readerTopBar { transform: none !important; padding: 0 !important; top: 0 !important; height: 52px !important; z-index: 101 !important; }
       .readerTopBar_inner {
         box-sizing: border-box !important;
         width: 100% !important;
@@ -275,8 +334,6 @@
       }
       .readerTopBar_right > * { margin-inline: 0 !important; }
       .readerTopBar_right > :last-child { margin-left: auto !important; }
-      .readerTopBar_right a { font-size: 12px !important; color: var(--wp-muted) !important; }
-      .readerTopBar_right a:hover { color: var(--wp-text) !important; }
       .readerTopBar_link_sep, .readerTopBar_left,
       .readerCatalog_actions, .readerCatalog_bookInfo_cover,
       .readerCatalog_bookInfo_author, .readerCatalog_bookInfo_title_arrow,
@@ -284,6 +341,23 @@
         display: none !important;
       }
       .readerControls { position: fixed !important; left: auto !important; right: 16px !important; margin: 0 !important; }
+      /* A transformed toolbar would make fixed popovers relative to the toolbar. */
+      .wr_horizontalReader .readerControls {
+        transform: none !important;
+        top: auto !important;
+        bottom: 48px !important;
+      }
+      .readerNotePanel, .readerControls .font-panel-content {
+        position: fixed !important;
+        inset: 24px 80px auto auto !important;
+        margin: 0 !important;
+        width: 440px !important;
+        max-height: calc(100dvh - 48px) !important;
+        box-sizing: border-box;
+        border-radius: 16px;
+      }
+      .readerNotePanel { bottom: 24px !important; }
+      .readerControls .font-panel-content-arrow { display: none !important; }
       .readerCatalog {
         display: flex !important;
         flex-direction: column !important;
@@ -440,6 +514,28 @@
   `;
   (document.head || document.documentElement).appendChild(style);
   const desktop = matchMedia('(min-width: 1000px)');
+  // The AI button has no dedicated class. Match its tooltip, not its position.
+  function filterTools() {
+    for (const tool of document.querySelectorAll('.readerControls .wr_tooltip_container')) {
+      const label = tool.querySelector('.wr_tooltip_item')?.textContent.trim();
+      tool.classList.toggle('wp-hide-ai', /^ai\s*(问书|总结)/i.test(label));
+    }
+  }
+  // Stop observing the document as soon as the toolbar is parsed.
+  const pendingTools = new MutationObserver(watchTools);
+  function watchTools() {
+    const controls = document.querySelector('.readerControls');
+    if (!controls && document.readyState === 'loading') return;
+    pendingTools.disconnect();
+    if (!controls) return;
+    filterTools();
+    new MutationObserver(filterTools).observe(controls, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') {
+    pendingTools.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', () => pendingTools.disconnect(), { once: true });
+  }
+  watchTools();
   // WeRead keeps the catalog mounted. Opening its modal locks body scrolling.
   const toggle = '.readerControls button:is(.catalog, [title="目录"], [aria-label="目录"])';
   const drawer = 'data-wp-drawer';
@@ -466,26 +562,29 @@
   const shelfAction = '.readerTopBar_addToShelf';
   let source;
   function syncShelf() {
-    const info = catalog?.querySelector('.readerCatalog_bookInfo');
-    if (!info) return;
+    const link = desktop.matches && [...document.querySelectorAll('.readerTopBar_right > a')]
+      .find(a => a.textContent.trim() === '我的书架' || a.getAttribute('href') === '/web/shelf');
+    const target = link ? link.parentElement : catalog?.querySelector('.readerCatalog_bookInfo');
     const action = document.querySelector(shelfAction);
-    const current = info.querySelector('.wp-shelf');
-    if (action === source && current) return;
+    const current = document.querySelector('button.wp-shelf');
+    if (action === source && current && current.parentElement === target &&
+        (!link || link.nextElementSibling === current)) return;
     current?.remove();
     source = action;
-    const icon = action?.querySelector('svg');
-    if (!icon) return;
+    if (!action || !target) return;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'wp-shelf';
-    button.title = action.matches('a') ? '已在书架，查看书架' : '加入书架';
+    const shelved = action.matches('a');
+    button.textContent = shelved ? '已在书架' : '加到书架';
+    button.title = shelved ? '已在书架，查看书架' : button.textContent;
     button.setAttribute('aria-label', button.title);
-    button.append(icon.cloneNode(true));
     button.addEventListener('click', event => {
       event.stopPropagation();
       document.querySelector(shelfAction)?.click();
     });
-    info.append(button);
+    if (link) link.after(button);
+    else target.append(button);
   }
 
   let catalog, last, frame;
@@ -527,7 +626,7 @@
     for (let parent = catalog.parentElement; parent; parent = parent.parentElement) {
       mounts.observe(parent, { childList: true });
     }
-    const bar = document.querySelector('.readerTopBar_left');
+    const bar = document.querySelector('.readerTopBar');
     if (bar) changes.observe(bar, { childList: true, subtree: true });
     const options = { subtree: true, childList: true };
     if (desktop.matches) options.attributeFilter = ['class'];
